@@ -2,12 +2,98 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>aura</title>
+    <link rel="icon" type="image/svg+xml" href="/aura-icon.svg" />
+    <title>AURA - Archipelago Universal Randomizer for Audio</title>
   </head>
   <body>
-    <div id="app"></div>
+    <main class="app">
+      <header class="header">
+        <h1>AURA Player</h1>
+        <p class="subtitle">Minimalist playlist editor &amp; audio player</p>
+      </header>
+
+      <section class="player" aria-label="Audio player">
+        <div class="now-playing">
+          <span class="label">Now Playing</span>
+          <strong id="now-playing-title">No track selected</strong>
+        </div>
+
+        <div class="controls">
+          <button id="prev-btn" type="button" aria-label="Previous track">
+            Prev
+          </button>
+          <button id="play-btn" type="button" aria-label="Play or pause">
+            Play
+          </button>
+          <button id="next-btn" type="button" aria-label="Next track">
+            Next
+          </button>
+        </div>
+
+        <div class="timeline">
+          <span id="current-time">0:00</span>
+          <input
+            id="seek-bar"
+            type="range"
+            min="0"
+            max="100"
+            value="0"
+            step="0.1"
+            aria-label="Seek"
+          />
+          <span id="duration-time">0:00</span>
+        </div>
+
+        <div class="volume-row">
+          <label for="volume-bar">Volume</label>
+          <input
+            id="volume-bar"
+            type="range"
+            min="0"
+            max="1"
+            value="0.8"
+            step="0.01"
+          />
+        </div>
+      </section>
+
+      <section class="editor" aria-label="Playlist editor">
+        <form id="add-url-form" class="add-form">
+          <input
+            id="track-title-input"
+            type="text"
+            placeholder="Track title (optional)"
+            aria-label="Track title"
+          />
+          <input
+            id="track-url-input"
+            type="url"
+            placeholder="https://example.com/audio.mp3"
+            aria-label="Audio URL"
+            required
+          />
+          <button type="submit">Add URL</button>
+        </form>
+
+        <div class="file-row">
+          <label class="file-btn">
+            <span>Add Local Audio Files</span>
+            <input
+              id="file-input"
+              type="file"
+              accept="audio/*"
+              multiple
+              hidden
+            />
+          </label>
+          <button id="clear-btn" type="button" class="ghost">Clear All</button>
+        </div>
+
+        <ul id="playlist" class="playlist" aria-label="Playlist tracks"></ul>
+      </section>
+    </main>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

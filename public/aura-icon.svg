@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 0 512 512"
+   width="512"
+   height="512"
+   role="img"
+   aria-label="AURA logo"
+   version="1.1"
+   id="svg13"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <g
+     transform="translate(168,104)"
+     id="group-a1">
+    <circle
+       r="80"
+       fill="#0ea5e9"
+       id="ball-a1"
+       cx="0"
+       cy="0" />
+    <path
+       d="m 198.78867,154.66144 q 2.4,4.8 2.56,8.16 0.16,3.36 -2.08,5.92 -2.24,2.56 -7.2,5.12 -7.68,3.68 -11.84,2.24 -4.16,-1.28 -7.84,-9.12 l -27.2,-55.68 -26.88,55.84 q -3.84,7.52 -8,8.8 -4.16,1.44 -11.679998,-2.24 -4.96,-2.4 -7.36,-4.96 -2.24,-2.56 -2.08,-5.92 0.16,-3.36 2.56,-8.16 L 131.90867,71.461435 q 1.92,-3.84 5.6,-6.08 3.84,-2.4 7.84,-2.4 2.88,0 5.28,1.12 2.56,0.96 4.64,2.88 2.08,1.92 3.36,4.64 z m -78.88,-2.88 12.16,-24.96 h 26.4 l 12.16,24.96 z"
+       id="letter-a"
+       style="font-weight:bold;font-size:160px;font-family:Fredoka;-inkscape-font-specification:'Fredoka Bold';white-space:pre;fill:#ffffff;stroke-width:3"
+       transform="translate(-145.26871,-128.26144)"
+       aria-label="A" />
+  </g>
+  <g
+     transform="translate(344,104)"
+     id="group-u">
+    <circle
+       r="80"
+       fill="#8b5cf6"
+       id="ball-u"
+       cx="0"
+       cy="0" />
+    <path
+       d="m 301.51,180.24339 q -12.16,0 -21.44,-4.8 -9.12,-4.96 -15.36,-12.96 -6.24,-8 -9.44,-17.6 -3.04,-9.6 -3.04,-19.04 V 81.043388 q 0,-3.68 0.64,-7.04 0.64,-3.36 3.68,-5.44 3.04,-2.24 10.4,-2.24 7.36,0 10.4,2.24 3.04,2.08 3.68,5.44 0.64,3.36 0.64,7.2 v 44.640002 q 0,5.28 1.76,11.04 1.76,5.76 6.08,9.92 4.48,4 12.48,4 6.08,0 10.56,-3.04 4.48,-3.2 6.88,-8.8 2.56,-5.76 2.56,-13.28 V 80.243388 q 0,-3.52 0.64,-6.56 0.8,-3.2 3.84,-5.28 3.04,-2.08 10.24,-2.08 7.36,0 10.24,2.24 3.04,2.24 3.68,5.6 0.64,3.36 0.64,7.04 v 44.960002 q 0,9.6 -3.2,19.2 -3.2,9.44 -9.6,17.44 -6.24,7.84 -15.52,12.64 -9.28,4.8 -21.44,4.8 z"
+       id="letter-u"
+       style="font-weight:bold;font-size:160px;font-family:Fredoka;-inkscape-font-specification:'Fredoka Bold';white-space:pre;fill:#ffffff;stroke-width:3"
+       transform="matrix(0.99999776,0,0,1,-301.74952,-119.28348)"
+       aria-label="U" />
+  </g>
+  <g
+     transform="translate(432,256)"
+     id="group-r">
+    <circle
+       r="80"
+       fill="#f97316"
+       id="ball-r"
+       cx="0"
+       cy="0" />
+    <path
+       d="m 374.91,349.57339 q -7.2,0 -10.24,-2.08 -3.04,-2.24 -3.68,-5.6 -0.64,-3.52 -0.64,-7.04 v -82.56 q 0,-3.52 0.64,-6.88 0.64,-3.36 3.68,-5.44 3.04,-2.24 10.4,-2.24 h 32.16 q 6.08,0 13.12,2.56 7.04,2.4 13.28,7.52 6.24,5.12 10.24,12.8 4,7.68 4,18.24 0,7.36 -2.24,13.76 -2.08,6.4 -6.4,11.68 -4.16,5.12 -10.24,9.12 -5.92,3.84 -13.6,6.08 h -25.76 v 15.52 q 0,3.52 -0.64,6.88 -0.64,3.36 -3.68,5.6 -3.04,2.08 -10.4,2.08 z m 67.04,-3.84 q -7.2,5.44 -11.36,4.32 -4.16,-0.96 -8.96,-7.36 l -29.44,-40 33.28,-4.16 19.84,26.72 q 3.2,4.64 4,7.84 0.96,3.2 -0.8,6.08 -1.76,2.88 -6.56,6.56 z m -52.32,-55.36 h 17.6 q 1.44,0 3.36,-0.48 2.08,-0.64 3.84,-1.92 1.76,-1.44 2.88,-3.68 1.28,-2.24 1.28,-5.6 0,-3.36 -1.6,-5.92 -1.6,-2.72 -4.32,-4.16 -2.56,-1.6 -5.76,-1.6 h -17.28 z"
+       id="letter-r"
+       style="font-weight:bold;font-size:160px;font-family:Fredoka;-inkscape-font-specification:'Fredoka Bold';white-space:pre;fill:#ffffff;stroke-width:3"
+       transform="translate(-401.31,-294.45336)"
+       aria-label="R" />
+  </g>
+  <g
+     transform="translate(344,408)"
+     id="group-a2">
+    <circle
+       r="80"
+       fill="#ec4899"
+       id="ball-a2"
+       cx="0"
+       cy="0" />
+    <path
+       d="m 198.78867,154.66144 q 2.4,4.8 2.56,8.16 0.16,3.36 -2.08,5.92 -2.24,2.56 -7.2,5.12 -7.68,3.68 -11.84,2.24 -4.16,-1.28 -7.84,-9.12 l -27.2,-55.68 -26.88,55.84 q -3.84,7.52 -8,8.8 -4.16,1.44 -11.679998,-2.24 -4.96,-2.4 -7.36,-4.96 -2.24,-2.56 -2.08,-5.92 0.16,-3.36 2.56,-8.16 L 131.90867,71.461435 q 1.92,-3.84 5.6,-6.08 3.84,-2.4 7.84,-2.4 2.88,0 5.28,1.12 2.56,0.96 4.64,2.88 2.08,1.92 3.36,4.64 z m -78.88,-2.88 12.16,-24.96 h 26.4 l 12.16,24.96 z"
+       id="letter-a2"
+       style="font-weight:bold;font-size:160px;font-family:Fredoka;-inkscape-font-specification:'Fredoka Bold';white-space:pre;fill:#ffffff;stroke-width:3"
+       transform="translate(-145.26871,-128.26144)"
+       aria-label="A" />
+  </g>
+  <g
+     transform="translate(168,408)"
+     id="group-note">
+    <circle
+       r="80"
+       fill="#84cc16"
+       id="ball-note"
+       cx="0"
+       cy="0" />
+    <path
+       id="note"
+       style="fill:#ffffff;stroke-width:3"
+       d="m 40,-45 -5.65625,1 H 34 v 0.06055 l -54,9.546875 v 4 56.466797 A 18,16 0 0 0 -32,22 18,16 0 0 0 -50,38 18,16 0 0 0 -32,54 18,16 0 0 0 -14,38 v -69.453125 l 48,-8.486328 V 16.074219 A 18,16 0 0 0 22,12 18,16 0 0 0 4,28 18,16 0 0 0 22,44 18,16 0 0 0 40,28 v -69 -3 z"
+       transform="translate(0,-3)" />
+  </g>
+  <g
+     transform="translate(80,256)"
+     id="group-speaker">
+    <circle
+       r="80"
+       fill="#eab308"
+       id="ball-speaker"
+       cx="0"
+       cy="0" />
+    <g
+       id="speaker">
+      <circle
+         r="60"
+         fill="none"
+         stroke="#ffffff"
+         stroke-width="4"
+         id="speaker-outside"
+         cx="0"
+         cy="0" />
+      <circle
+         r="34"
+         fill="none"
+         stroke="#ffffff"
+         stroke-width="32"
+         id="speaker-cone"
+         cx="0"
+         cy="0" />
+      <circle
+         r="8"
+         fill="#ffffff"
+         id="speaker-inside"
+         cx="0"
+         cy="0" />
+    </g>
+  </g>
+</svg>
