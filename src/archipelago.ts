@@ -316,6 +316,7 @@ export class ArchipelagoPanelView {
   readonly #detailAuraSeed: HTMLElement;
   readonly #detailMap: HTMLElement;
   readonly #detailTracks: HTMLElement;
+  readonly #detailTrack: HTMLElement;
   readonly #disconnectBtn: HTMLButtonElement;
 
   readonly #unsubscribeModel: Unsubscribe;
@@ -356,6 +357,8 @@ export class ArchipelagoPanelView {
     this.#detailMap = document.querySelector<HTMLElement>("#ap-detail-map")!;
     this.#detailTracks =
       document.querySelector<HTMLElement>("#ap-detail-tracks")!;
+    this.#detailTrack =
+      document.querySelector<HTMLElement>("#ap-detail-track")!;
     this.#disconnectBtn =
       document.querySelector<HTMLButtonElement>("#ap-disconnect-btn")!;
 
@@ -452,6 +455,7 @@ export class ArchipelagoPanelView {
     this.#detailItems.textContent = String(state.itemsReceived);
     this.#detailMap.textContent = state.map ?? "—";
     this.#detailTracks.textContent = String(state.trackCount);
+    this.#detailTrack.textContent = String(state.selectedTrackIndex ?? 0);
   }
 
   public dispose(): void {
