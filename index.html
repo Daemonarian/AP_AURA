@@ -10,88 +10,201 @@
     <main class="app">
       <header class="header">
         <h1>AURA Player</h1>
-        <p class="subtitle">Minimalist playlist editor &amp; audio player</p>
+        <p class="subtitle">Archipelago Universal Randomizer for Audio</p>
       </header>
 
-      <section class="player" aria-label="Audio player">
-        <div class="now-playing">
-          <span class="label">Now Playing</span>
-          <strong id="now-playing-title">No track selected</strong>
+      <div class="workspace">
+        <div class="left-pane">
+          <section class="player" aria-label="Audio player">
+            <div class="now-playing">
+              <span class="label">Now Playing</span>
+              <strong id="now-playing-title">No track selected</strong>
+            </div>
+
+            <div class="controls">
+              <button id="prev-btn" type="button" aria-label="Previous track">
+                Prev
+              </button>
+              <button id="play-btn" type="button" aria-label="Play or pause">
+                Play
+              </button>
+              <button id="next-btn" type="button" aria-label="Next track">
+                Next
+              </button>
+            </div>
+
+            <div class="timeline">
+              <span id="current-time">0:00</span>
+              <input
+                id="seek-bar"
+                type="range"
+                min="0"
+                max="100"
+                value="0"
+                step="0.1"
+                aria-label="Seek"
+              />
+              <span id="duration-time">0:00</span>
+            </div>
+
+            <div class="volume-row">
+              <label for="volume-bar">Volume</label>
+              <input
+                id="volume-bar"
+                type="range"
+                min="0"
+                max="1"
+                value="0.8"
+                step="0.01"
+              />
+            </div>
+          </section>
+
+          <section class="editor" aria-label="Playlist editor">
+            <form id="add-url-form" class="add-form">
+              <input
+                id="track-title-input"
+                type="text"
+                placeholder="Track title (optional)"
+                aria-label="Track title"
+              />
+              <input
+                id="track-url-input"
+                type="url"
+                placeholder="https://example.com/audio.mp3"
+                aria-label="Audio URL"
+                required
+              />
+              <button type="submit">Add URL</button>
+            </form>
+
+            <div class="file-row">
+              <label class="file-btn">
+                <span>Add Local Audio Files</span>
+                <input
+                  id="file-input"
+                  type="file"
+                  accept="audio/*"
+                  multiple
+                  hidden
+                />
+              </label>
+              <button id="clear-btn" type="button" class="ghost">
+                Clear All
+              </button>
+            </div>
+
+            <ul
+              id="playlist"
+              class="playlist"
+              aria-label="Playlist tracks"
+            ></ul>
+          </section>
         </div>
 
-        <div class="controls">
-          <button id="prev-btn" type="button" aria-label="Previous track">
-            Prev
-          </button>
-          <button id="play-btn" type="button" aria-label="Play or pause">
-            Play
-          </button>
-          <button id="next-btn" type="button" aria-label="Next track">
-            Next
-          </button>
-        </div>
+        <aside class="right-pane" aria-label="Archipelago connection">
+          <section class="ap-panel">
+            <div class="ap-panel-header">
+              <div>
+                <h2>Archipelago</h2>
+                <p class="ap-subtitle" id="ap-subtitle">
+                  Connect to track your slot
+                </p>
+              </div>
+              <span
+                id="ap-status-badge"
+                class="status-badge status-disconnected"
+              >
+                Disconnected
+              </span>
+            </div>
 
-        <div class="timeline">
-          <span id="current-time">0:00</span>
-          <input
-            id="seek-bar"
-            type="range"
-            min="0"
-            max="100"
-            value="0"
-            step="0.1"
-            aria-label="Seek"
-          />
-          <span id="duration-time">0:00</span>
-        </div>
+            <p id="ap-error" class="ap-error" role="alert" hidden></p>
 
-        <div class="volume-row">
-          <label for="volume-bar">Volume</label>
-          <input
-            id="volume-bar"
-            type="range"
-            min="0"
-            max="1"
-            value="0.8"
-            step="0.01"
-          />
-        </div>
-      </section>
+            <form id="ap-login-form" class="ap-form">
+              <div class="field">
+                <label for="ap-host-input">Server Address</label>
+                <input
+                  id="ap-host-input"
+                  name="host"
+                  type="text"
+                  placeholder="archipelago.gg:38281"
+                  autocomplete="url"
+                  required
+                />
+              </div>
 
-      <section class="editor" aria-label="Playlist editor">
-        <form id="add-url-form" class="add-form">
-          <input
-            id="track-title-input"
-            type="text"
-            placeholder="Track title (optional)"
-            aria-label="Track title"
-          />
-          <input
-            id="track-url-input"
-            type="url"
-            placeholder="https://example.com/audio.mp3"
-            aria-label="Audio URL"
-            required
-          />
-          <button type="submit">Add URL</button>
-        </form>
+              <div class="field">
+                <label for="ap-slot-input">Slot Name</label>
+                <input
+                  id="ap-slot-input"
+                  name="slot"
+                  type="text"
+                  placeholder="Player1"
+                  autocomplete="username"
+                  required
+                />
+              </div>
 
-        <div class="file-row">
-          <label class="file-btn">
-            <span>Add Local Audio Files</span>
-            <input
-              id="file-input"
-              type="file"
-              accept="audio/*"
-              multiple
-              hidden
-            />
-          </label>
-          <button id="clear-btn" type="button" class="ghost">Clear All</button>
-        </div>
+              <div class="field">
+                <label for="ap-password-input">Password (optional)</label>
+                <input
+                  id="ap-password-input"
+                  name="password"
+                  type="password"
+                  placeholder="Room password"
+                  autocomplete="current-password"
+                />
+              </div>
 
-        <ul id="playlist" class="playlist" aria-label="Playlist tracks"></ul>
-      </section>
+              <button id="ap-connect-btn" type="submit" class="primary">
+                Connect
+              </button>
+            </form>
+
+            <div id="ap-connection-details" class="ap-details" hidden>
+              <dl class="ap-details-list">
+                <div class="ap-detail-row">
+                  <dt>Server</dt>
+                  <dd id="ap-detail-server" class="mono">—</dd>
+                </div>
+                <div class="ap-detail-row">
+                  <dt>Slot</dt>
+                  <dd id="ap-detail-slot">—</dd>
+                </div>
+                <div class="ap-detail-row">
+                  <dt>Game</dt>
+                  <dd id="ap-detail-game">—</dd>
+                </div>
+                <div class="ap-detail-row">
+                  <dt>Team / Slot #</dt>
+                  <dd id="ap-detail-team-slot">—</dd>
+                </div>
+                <div class="ap-detail-row">
+                  <dt>Checks</dt>
+                  <dd id="ap-detail-checks">—</dd>
+                </div>
+                <div class="ap-detail-row">
+                  <dt>Items Received</dt>
+                  <dd id="ap-detail-items">—</dd>
+                </div>
+                <div class="ap-detail-row">
+                  <dt>Seed</dt>
+                  <dd id="ap-detail-seed" class="mono">—</dd>
+                </div>
+                <div class="ap-detail-row">
+                  <dt>Server Version</dt>
+                  <dd id="ap-detail-version" class="mono">—</dd>
+                </div>
+              </dl>
+
+              <button id="ap-disconnect-btn" type="button" class="danger">
+                Disconnect
+              </button>
+            </div>
+          </section>
+        </aside>
+      </div>
     </main>
 
     <script type="module" src="/src/main.ts"></script>

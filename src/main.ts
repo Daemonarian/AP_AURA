@@ -1,4 +1,5 @@
 import "./style.css";
+import { initArchipelagoPanel } from "./archipelago";
 
 interface Track {
   id: string;
@@ -348,3 +349,4 @@ clearBtn.addEventListener("click", () => {
 
 audio.volume = Number(volumeBar.value);
 render();
+initArchipelagoPanel();
