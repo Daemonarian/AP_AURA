@@ -4,6 +4,8 @@ import type { AudioTrack, Unsubscribe } from "./common";
 export type { AudioTrack, Unsubscribe };
 
 const STORAGE_KEY = "aura_playlist_v1";
+const AUDIO_EXTENSION_PATTERN =
+  /\.(mp3|wav|ogg|flac|m4a|aac|opus|webm|weba|mid|midi|wma|aiff|aif)$/i;
 
 // ---------------------------------------------------------------------------
 // Domain Types & Model
@@ -62,6 +64,13 @@ function revokeObjectUrl(track: AudioTrack): void {
   }
 }
 
+export function isAudioFile(file: Pick<File, "type" | "name">): boolean {
+  if (file.type && file.type.startsWith("audio/")) {
+    return true;
+  }
+  return AUDIO_EXTENSION_PATTERN.test(file.name);
+}
+
 export class PlaylistModel extends ObservableModel<PlaylistState> {
   readonly #events = new EventBus<PlaylistModelEvents>();
 
@@ -107,9 +116,10 @@ export class PlaylistModel extends ObservableModel<PlaylistState> {
   }
 
   public addLocalFiles(files: readonly File[]): AudioTrack[] {
-    if (files.length === 0) return [];
+    const audioFiles = files.filter(isAudioFile);
+    if (audioFiles.length === 0) return [];
 
-    const added: AudioTrack[] = files.map((file) => {
+    const added: AudioTrack[] = audioFiles.map((file) => {
       const cleanName = file.name.replace(/\.[^/.]+$/, "");
       return Object.freeze({
         id: crypto.randomUUID(),
@@ -123,13 +133,14 @@ export class PlaylistModel extends ObservableModel<PlaylistState> {
     return added;
   }
 
-  public moveTrack(fromIndex: number, delta: -1 | 1): void {
-    const toIndex = fromIndex + delta;
+  public reorderTrack(fromIndex: number, toIndex: number): void {
+    const len = this.state.tracks.length;
     if (
       fromIndex < 0 ||
-      fromIndex >= this.state.tracks.length ||
+      fromIndex >= len ||
       toIndex < 0 ||
-      toIndex >= this.state.tracks.length
+      toIndex >= len ||
+      fromIndex === toIndex
     ) {
       return;
     }
@@ -137,6 +148,22 @@ export class PlaylistModel extends ObservableModel<PlaylistState> {
     const next = [...this.state.tracks];
     const [moved] = next.splice(fromIndex, 1);
     next.splice(toIndex, 0, moved);
+    this.#commitTracks(next);
+  }
+
+  public sortByTitle(): void {
+    if (this.state.tracks.length < 2) return;
+
+    const next = [...this.state.tracks].sort((a, b) =>
+      a.title.localeCompare(b.title, undefined, {
+        numeric: true,
+        sensitivity: "base",
+      }),
+    );
+
+    const changed = next.some((track, i) => track.id !== this.state.tracks[i].id);
+    if (!changed) return;
+
     this.#commitTracks(next);
   }
 
@@ -188,24 +215,36 @@ export class PlaylistModel extends ObservableModel<PlaylistState> {
 interface PlaylistViewHandlers {
   onAddUrl: (url: string, title: string) => void;
   onAddFiles: (files: File[]) => void;
+  onSort: () => void;
   onClear: () => void;
   onSelect: (track: AudioTrack, index: number) => void;
-  onMove: (index: number, delta: -1 | 1) => void;
+  onReorder: (fromIndex: number, toIndex: number) => void;
   onRename: (index: number) => void;
   onRemove: (index: number) => void;
 }
 
+function hasDraggedFiles(dataTransfer: DataTransfer | null): boolean {
+  if (!dataTransfer) return false;
+  return Array.from(dataTransfer.types).includes("Files");
+}
+
 export class PlaylistEditorView {
+  readonly #editorEl: HTMLElement;
   readonly #addUrlForm: HTMLFormElement;
   readonly #titleInput: HTMLInputElement;
   readonly #urlInput: HTMLInputElement;
   readonly #fileInput: HTMLInputElement;
+  readonly #sortBtn: HTMLButtonElement;
   readonly #clearBtn: HTMLButtonElement;
   readonly #playlistEl: HTMLUListElement;
   readonly #handlers: PlaylistViewHandlers;
   readonly #unsubscribeModel: Unsubscribe;
 
+  #draggedIndex: number | null = null;
+  #fileDragDepth = 0;
+
   public constructor(model: PlaylistModel, handlers: PlaylistViewHandlers) {
+    this.#editorEl = document.querySelector<HTMLElement>(".editor")!;
     this.#addUrlForm =
       document.querySelector<HTMLFormElement>("#add-url-form")!;
     this.#titleInput =
@@ -213,6 +252,7 @@ export class PlaylistEditorView {
     this.#urlInput =
       document.querySelector<HTMLInputElement>("#track-url-input")!;
     this.#fileInput = document.querySelector<HTMLInputElement>("#file-input")!;
+    this.#sortBtn = document.querySelector<HTMLButtonElement>("#sort-btn")!;
     this.#clearBtn = document.querySelector<HTMLButtonElement>("#clear-btn")!;
     this.#playlistEl = document.querySelector<HTMLUListElement>("#playlist")!;
     this.#handlers = handlers;
@@ -235,9 +275,15 @@ export class PlaylistEditorView {
       }
     });
 
+    this.#sortBtn.addEventListener("click", () => {
+      this.#handlers.onSort();
+    });
+
     this.#clearBtn.addEventListener("click", () => {
       this.#handlers.onClear();
     });
+
+    this.#setupFileDropZone();
 
     this.#unsubscribeModel = model.subscribe((state) => {
       this.render(state);
@@ -246,21 +292,138 @@ export class PlaylistEditorView {
     this.render(model.state);
   }
 
+  #setupFileDropZone(): void {
+    this.#editorEl.addEventListener("dragenter", (e) => {
+      if (this.#draggedIndex !== null || !hasDraggedFiles(e.dataTransfer)) {
+        return;
+      }
+      e.preventDefault();
+      this.#fileDragDepth += 1;
+      this.#editorEl.classList.add("file-drag-over");
+    });
+
+    this.#editorEl.addEventListener("dragover", (e) => {
+      if (this.#draggedIndex !== null || !hasDraggedFiles(e.dataTransfer)) {
+        return;
+      }
+      e.preventDefault();
+      if (e.dataTransfer) {
+        e.dataTransfer.dropEffect = "copy";
+      }
+    });
+
+    this.#editorEl.addEventListener("dragleave", () => {
+      if (this.#fileDragDepth <= 0) return;
+      this.#fileDragDepth -= 1;
+      if (this.#fileDragDepth === 0) {
+        this.#editorEl.classList.remove("file-drag-over");
+      }
+    });
+
+    this.#editorEl.addEventListener("drop", (e) => {
+      if (this.#draggedIndex !== null || !hasDraggedFiles(e.dataTransfer)) {
+        return;
+      }
+      e.preventDefault();
+      this.#fileDragDepth = 0;
+      this.#editorEl.classList.remove("file-drag-over");
+
+      const droppedFiles = Array.from(e.dataTransfer?.files ?? []);
+      if (droppedFiles.length > 0) {
+        this.#handlers.onAddFiles(droppedFiles);
+      }
+    });
+  }
+
+  #clearDropIndicators(): void {
+    for (const child of Array.from(this.#playlistEl.children)) {
+      child.classList.remove("drag-over-above", "drag-over-below");
+    }
+  }
+
   public render(state: Readonly<PlaylistState>): void {
+    this.#sortBtn.disabled = state.tracks.length < 2;
+    this.#clearBtn.disabled = state.tracks.length === 0;
     this.#playlistEl.innerHTML = "";
 
     if (state.tracks.length === 0) {
       const empty = document.createElement("li");
       empty.className = "empty-state";
       empty.textContent =
-        "Playlist is empty. Add an audio URL or local audio files.";
+        "Playlist is empty. Add an audio URL, choose files, or drag & drop local audio files here.";
       this.#playlistEl.appendChild(empty);
       return;
     }
 
+    const total = state.tracks.length;
+
     state.tracks.forEach((track, index) => {
       const li = document.createElement("li");
       li.className = `track-item${track.id === state.activeTrackId ? " active" : ""}`;
+      li.draggable = true;
+
+      li.addEventListener("dragstart", (e) => {
+        this.#draggedIndex = index;
+        li.classList.add("dragging");
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", String(index));
+        }
+      });
+
+      li.addEventListener("dragover", (e) => {
+        if (this.#draggedIndex === null) return;
+        e.preventDefault();
+        if (e.dataTransfer) {
+          e.dataTransfer.dropEffect = "move";
+        }
+        if (this.#draggedIndex === index) {
+          this.#clearDropIndicators();
+          return;
+        }
+        const rect = li.getBoundingClientRect();
+        const isAbove = e.clientY < rect.top + rect.height / 2;
+        this.#clearDropIndicators();
+        li.classList.add(isAbove ? "drag-over-above" : "drag-over-below");
+      });
+
+      li.addEventListener("dragleave", () => {
+        li.classList.remove("drag-over-above", "drag-over-below");
+      });
+
+      li.addEventListener("drop", (e) => {
+        if (this.#draggedIndex === null) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        const fromIndex = this.#draggedIndex;
+        const rect = li.getBoundingClientRect();
+        const isAbove = e.clientY < rect.top + rect.height / 2;
+        const rawInsert = isAbove ? index : index + 1;
+        const targetIndex = Math.min(
+          total - 1,
+          Math.max(0, fromIndex < rawInsert ? rawInsert - 1 : rawInsert),
+        );
+
+        this.#draggedIndex = null;
+        this.#clearDropIndicators();
+
+        if (fromIndex !== targetIndex) {
+          this.#handlers.onReorder(fromIndex, targetIndex);
+        }
+      });
+
+      li.addEventListener("dragend", () => {
+        this.#draggedIndex = null;
+        li.classList.remove("dragging");
+        this.#clearDropIndicators();
+      });
+
+      const dragHandle = document.createElement("span");
+      dragHandle.className = "drag-handle";
+      dragHandle.textContent = "⋮⋮";
+      dragHandle.setAttribute("aria-hidden", "true");
+      dragHandle.title = "Drag to reorder";
 
       const selectBtn = document.createElement("button");
       selectBtn.type = "button";
@@ -274,20 +437,6 @@ export class PlaylistEditorView {
       const actions = document.createElement("div");
       actions.className = "track-actions";
 
-      const upBtn = document.createElement("button");
-      upBtn.type = "button";
-      upBtn.textContent = "↑";
-      upBtn.title = "Move up";
-      upBtn.disabled = index === 0;
-      upBtn.addEventListener("click", () => this.#handlers.onMove(index, -1));
-
-      const downBtn = document.createElement("button");
-      downBtn.type = "button";
-      downBtn.textContent = "↓";
-      downBtn.title = "Move down";
-      downBtn.disabled = index === state.tracks.length - 1;
-      downBtn.addEventListener("click", () => this.#handlers.onMove(index, 1));
-
       const renameBtn = document.createElement("button");
       renameBtn.type = "button";
       renameBtn.textContent = "Rename";
@@ -299,8 +448,8 @@ export class PlaylistEditorView {
       delBtn.title = "Remove";
       delBtn.addEventListener("click", () => this.#handlers.onRemove(index));
 
-      actions.append(upBtn, downBtn, renameBtn, delBtn);
-      li.append(selectBtn, actions);
+      actions.append(renameBtn, delBtn);
+      li.append(dragHandle, selectBtn, actions);
       this.#playlistEl.appendChild(li);
     });
   }
@@ -337,14 +486,17 @@ export function initPlaylistEditorPanel(): PlaylistEditorController {
     onAddFiles: (files) => {
       model.addLocalFiles(files);
     },
+    onSort: () => {
+      model.sortByTitle();
+    },
     onClear: () => {
       model.clear();
     },
     onSelect: (track, index) => {
       events.emit("trackSelect", { track, index });
     },
-    onMove: (index, delta) => {
-      model.moveTrack(index, delta);
+    onReorder: (fromIndex, toIndex) => {
+      model.reorderTrack(fromIndex, toIndex);
     },
     onRename: (index) => {
       const track = model.tracks[index];
