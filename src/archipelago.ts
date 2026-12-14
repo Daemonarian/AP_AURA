@@ -455,7 +455,9 @@ export class ArchipelagoPanelView {
     this.#detailItems.textContent = String(state.itemsReceived);
     this.#detailMap.textContent = state.map ?? "—";
     this.#detailTracks.textContent = String(state.trackCount);
-    this.#detailTrack.textContent = String(state.selectedTrackIndex ?? 0);
+    this.#detailTrack.textContent = String(
+      (state.selectedTrackIndex ?? -1) + 1,
+    );
   }
 
   public dispose(): void {

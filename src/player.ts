@@ -3,6 +3,9 @@ import type { AudioTrack, Unsubscribe } from "./common";
 
 export type { AudioTrack, Unsubscribe };
 
+const DEFAULT_FADE_DURATION_MS = 500;
+const FADE_TICK_MS = 20;
+
 // ---------------------------------------------------------------------------
 // Domain Types & Model
 // ---------------------------------------------------------------------------
@@ -11,18 +14,12 @@ export interface MusicPlayerState {
   readonly currentTrack: AudioTrack | null;
   readonly isPlaying: boolean;
   readonly loop: boolean;
-  readonly currentTime: number;
-  readonly duration: number;
   readonly volume: number;
   readonly canPlay: boolean;
-  readonly canPrev: boolean;
-  readonly canNext: boolean;
 }
 
-export interface NavigationState {
-  readonly canPlay?: boolean;
-  readonly canPrev?: boolean;
-  readonly canNext?: boolean;
+export interface MusicPlayerOptions {
+  readonly fadeDurationMs?: number;
 }
 
 export interface PlayTrackOptions {
@@ -40,35 +37,23 @@ export type PlaybackChangeListener = (event: PlaybackChangeEvent) => void;
 
 type MusicPlayerEvents = {
   playbackChange: PlaybackChangeEvent;
-  prevRequest: undefined;
-  nextRequest: undefined;
   playRequest: undefined;
   trackEnded: undefined;
 };
 
-function formatTime(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${secs.toString().padStart(2, "0")}`;
-}
-
 export class MusicPlayerModel extends ObservableModel<MusicPlayerState> {
-  public constructor(initialVolume = 0.8) {
+  public constructor(initialVolume = 0.8, initialLoop = true) {
     super({
       currentTrack: null,
       isPlaying: false,
-      loop: false,
-      currentTime: 0,
-      duration: 0,
+      loop: initialLoop,
       volume: initialVolume,
       canPlay: false,
-      canPrev: false,
-      canNext: false,
     });
   }
 
-  public setTrack(track: AudioTrack | null, loop: boolean): void {
+  public setTrack(track: AudioTrack | null, loop?: boolean): void {
+    const nextLoop = loop ?? this.state.loop;
     const isSameSource =
       track !== null &&
       this.state.currentTrack !== null &&
@@ -78,7 +63,7 @@ export class MusicPlayerModel extends ObservableModel<MusicPlayerState> {
     if (isSameSource) {
       this.setState({
         currentTrack: Object.freeze({ ...track }),
-        loop,
+        loop: nextLoop,
       });
       return;
     }
@@ -86,9 +71,7 @@ export class MusicPlayerModel extends ObservableModel<MusicPlayerState> {
     this.setState({
       currentTrack: track ? Object.freeze({ ...track }) : null,
       isPlaying: false,
-      loop,
-      currentTime: 0,
-      duration: 0,
+      loop: nextLoop,
     });
   }
 
@@ -105,18 +88,6 @@ export class MusicPlayerModel extends ObservableModel<MusicPlayerState> {
     this.setState({ loop });
   }
 
-  public setCurrentTime(currentTime: number): void {
-    this.setState({
-      currentTime: Number.isFinite(currentTime) ? Math.max(0, currentTime) : 0,
-    });
-  }
-
-  public setDuration(duration: number): void {
-    this.setState({
-      duration: Number.isFinite(duration) ? Math.max(0, duration) : 0,
-    });
-  }
-
   public setVolume(volume: number): void {
     const clamped = Number.isFinite(volume)
       ? Math.min(1, Math.max(0, volume))
@@ -124,12 +95,8 @@ export class MusicPlayerModel extends ObservableModel<MusicPlayerState> {
     this.setState({ volume: clamped });
   }
 
-  public setNavigation(nav: NavigationState): void {
-    this.setState({
-      ...(nav.canPlay !== undefined ? { canPlay: nav.canPlay } : {}),
-      ...(nav.canPrev !== undefined ? { canPrev: nav.canPrev } : {}),
-      ...(nav.canNext !== undefined ? { canNext: nav.canNext } : {}),
-    });
+  public setCanPlay(canPlay: boolean): void {
+    this.setState({ canPlay });
   }
 }
 
@@ -139,24 +106,16 @@ export class MusicPlayerModel extends ObservableModel<MusicPlayerState> {
 
 interface MusicPlayerViewHandlers {
   onPlayToggle: () => void;
-  onPrev: () => void;
-  onNext: () => void;
-  onSeek: (timeSeconds: number) => void;
+  onLoopChange: (loop: boolean) => void;
   onVolumeChange: (volume: number) => void;
 }
 
 export class MusicPlayerView {
   readonly #nowPlayingTitle: HTMLElement;
   readonly #playBtn: HTMLButtonElement;
-  readonly #prevBtn: HTMLButtonElement;
-  readonly #nextBtn: HTMLButtonElement;
-  readonly #seekBar: HTMLInputElement;
-  readonly #currentTimeEl: HTMLElement;
-  readonly #durationTimeEl: HTMLElement;
+  readonly #loopCheckbox: HTMLInputElement;
   readonly #volumeBar: HTMLInputElement;
   readonly #unsubscribeModel: Unsubscribe;
-
-  #isSeeking = false;
 
   public constructor(
     model: MusicPlayerModel,
@@ -165,27 +124,14 @@ export class MusicPlayerView {
     this.#nowPlayingTitle =
       document.querySelector<HTMLElement>("#now-playing-title")!;
     this.#playBtn = document.querySelector<HTMLButtonElement>("#play-btn")!;
-    this.#prevBtn = document.querySelector<HTMLButtonElement>("#prev-btn")!;
-    this.#nextBtn = document.querySelector<HTMLButtonElement>("#next-btn")!;
-    this.#seekBar = document.querySelector<HTMLInputElement>("#seek-bar")!;
-    this.#currentTimeEl =
-      document.querySelector<HTMLElement>("#current-time")!;
-    this.#durationTimeEl =
-      document.querySelector<HTMLElement>("#duration-time")!;
+    this.#loopCheckbox =
+      document.querySelector<HTMLInputElement>("#loop-checkbox")!;
     this.#volumeBar = document.querySelector<HTMLInputElement>("#volume-bar")!;
 
     this.#playBtn.addEventListener("click", () => handlers.onPlayToggle());
-    this.#prevBtn.addEventListener("click", () => handlers.onPrev());
-    this.#nextBtn.addEventListener("click", () => handlers.onNext());
 
-    this.#seekBar.addEventListener("input", () => {
-      this.#isSeeking = true;
-      this.#currentTimeEl.textContent = formatTime(Number(this.#seekBar.value));
-    });
-
-    this.#seekBar.addEventListener("change", () => {
-      handlers.onSeek(Number(this.#seekBar.value));
-      this.#isSeeking = false;
+    this.#loopCheckbox.addEventListener("change", () => {
+      handlers.onLoopChange(this.#loopCheckbox.checked);
     });
 
     this.#volumeBar.addEventListener("input", () => {
@@ -199,10 +145,6 @@ export class MusicPlayerView {
     this.render(model.state);
   }
 
-  public get initialVolume(): number {
-    return Number(this.#volumeBar.value);
-  }
-
   public render(state: Readonly<MusicPlayerState>): void {
     this.#nowPlayingTitle.textContent = state.currentTrack
       ? state.currentTrack.title
@@ -210,15 +152,9 @@ export class MusicPlayerView {
     this.#playBtn.textContent =
       state.isPlaying && state.currentTrack ? "Pause" : "Play";
     this.#playBtn.disabled = !state.canPlay && state.currentTrack === null;
-    this.#prevBtn.disabled = !state.canPrev;
-    this.#nextBtn.disabled = !state.canNext;
 
-    this.#durationTimeEl.textContent = formatTime(state.duration);
-    this.#seekBar.max = state.duration > 0 ? String(state.duration) : "100";
-
-    if (!this.#isSeeking) {
-      this.#currentTimeEl.textContent = formatTime(state.currentTime);
-      this.#seekBar.value = String(state.currentTime);
+    if (this.#loopCheckbox.checked !== state.loop) {
+      this.#loopCheckbox.checked = state.loop;
     }
 
     if (Number(this.#volumeBar.value) !== state.volume) {
@@ -248,26 +184,110 @@ export interface MusicPlayerController {
   togglePlayPause: () => Promise<void>;
   pause: () => void;
   stop: () => void;
+  setLoop: (loop: boolean) => void;
+  setCanPlay: (canPlay: boolean) => void;
   updateTrackMetadata: (track: AudioTrack) => void;
-  setNavigationState: (nav: NavigationState) => void;
   onPlaybackChange: (listener: PlaybackChangeListener) => Unsubscribe;
-  onPrev: (listener: () => void) => Unsubscribe;
-  onNext: (listener: () => void) => Unsubscribe;
   onTrackEnded: (listener: () => void) => Unsubscribe;
   onPlayRequest: (listener: () => void) => Unsubscribe;
 }
 
-export function initMusicPlayerPanel(): MusicPlayerController {
+export function initMusicPlayerPanel(
+  options: MusicPlayerOptions = {},
+): MusicPlayerController {
+  const fadeDurationMs = Math.max(
+    0,
+    options.fadeDurationMs ?? DEFAULT_FADE_DURATION_MS,
+  );
+
   const audio = new Audio();
   audio.preload = "metadata";
 
   const volumeBarEl = document.querySelector<HTMLInputElement>("#volume-bar");
+  const loopCheckboxEl =
+    document.querySelector<HTMLInputElement>("#loop-checkbox");
   const initialVolume = volumeBarEl ? Number(volumeBarEl.value) : 0.8;
+  const initialLoop = loopCheckboxEl ? loopCheckboxEl.checked : true;
 
-  const model = new MusicPlayerModel(initialVolume);
+  const model = new MusicPlayerModel(initialVolume, initialLoop);
   const events = new EventBus<MusicPlayerEvents>();
 
+  let fadeGain = 1;
+  let transitionId = 0;
+  let isSwitchingTrack = false;
+  let pendingAutoplayTrackId: string | null = null;
+  let activeFadeTimer: ReturnType<typeof setInterval> | null = null;
+  let resolvePendingFade: ((completed: boolean) => void) | null = null;
+
+  audio.loop = model.state.loop;
   audio.volume = model.state.volume;
+
+  function applyEffectiveVolume(): void {
+    const effective = model.state.volume * fadeGain;
+    audio.volume = Math.min(
+      1,
+      Math.max(0, Number.isFinite(effective) ? effective : 0),
+    );
+  }
+
+  function cancelActiveFade(): void {
+    if (activeFadeTimer !== null) {
+      clearInterval(activeFadeTimer);
+      activeFadeTimer = null;
+    }
+    if (resolvePendingFade !== null) {
+      const resolve = resolvePendingFade;
+      resolvePendingFade = null;
+      resolve(false);
+    }
+  }
+
+  function fadeTo(
+    targetGain: number,
+    durationMs: number,
+    expectedTransitionId: number,
+  ): Promise<boolean> {
+    cancelActiveFade();
+
+    if (transitionId !== expectedTransitionId) {
+      return Promise.resolve(false);
+    }
+
+    if (durationMs <= 0 || Math.abs(fadeGain - targetGain) < 0.001) {
+      fadeGain = targetGain;
+      applyEffectiveVolume();
+      return Promise.resolve(true);
+    }
+
+    const startGain = fadeGain;
+    const startTime = performance.now();
+
+    return new Promise<boolean>((resolve) => {
+      resolvePendingFade = resolve;
+      activeFadeTimer = setInterval(() => {
+        if (transitionId !== expectedTransitionId) {
+          cancelActiveFade();
+          return;
+        }
+
+        const elapsed = performance.now() - startTime;
+        const progress = Math.min(1, elapsed / durationMs);
+        fadeGain = startGain + (targetGain - startGain) * progress;
+        applyEffectiveVolume();
+
+        if (progress >= 1) {
+          if (activeFadeTimer !== null) {
+            clearInterval(activeFadeTimer);
+            activeFadeTimer = null;
+          }
+          resolvePendingFade = null;
+          fadeGain = targetGain;
+          applyEffectiveVolume();
+          resolve(true);
+        }
+      }, FADE_TICK_MS);
+    });
+  }
 
   model.subscribe((next, prev) => {
     if (
@@ -283,21 +303,46 @@ export function initMusicPlayerPanel(): MusicPlayerController {
     }
   });
 
-  async function tryPlay(): Promise<void> {
+  async function tryPlay(): Promise<boolean> {
     try {
       await audio.play();
+      return !audio.paused;
     } catch {
       // Autoplay or unsupported/unreachable source can reject; UI stays synced
+      return false;
     }
-    model.setPlaying(!audio.paused && model.state.currentTrack !== null);
   }
 
   function stop(): void {
+    transitionId += 1;
+    cancelActiveFade();
+    isSwitchingTrack = false;
+    pendingAutoplayTrackId = null;
+
     audio.pause();
-    audio.loop = false;
     audio.removeAttribute("src");
     audio.load();
-    model.setTrack(null, false);
+
+    fadeGain = 1;
+    applyEffectiveVolume();
+    model.setTrack(null);
+  }
+
+  function pause(): void {
+    transitionId += 1;
+    cancelActiveFade();
+    isSwitchingTrack = false;
+    pendingAutoplayTrackId = null;
+
+    audio.pause();
+    fadeGain = 1;
+    applyEffectiveVolume();
+    model.setPlaying(false);
+  }
+
+  function setLoop(loop: boolean): void {
+    audio.loop = loop;
+    model.setLoop(loop);
   }
 
   async function playTrack(
@@ -305,7 +350,7 @@ export function initMusicPlayerPanel(): MusicPlayerController {
     options: PlayTrackOptions = {},
   ): Promise<void> {
     const autoplay = options.autoplay ?? true;
-    const loop = options.loop ?? false;
+    const loop = options.loop ?? model.state.loop;
 
     if (!track) {
       stop();
@@ -317,20 +362,96 @@ export function initMusicPlayerPanel(): MusicPlayerController {
       current !== null && current.id === track.id && current.src === track.src;
 
     audio.loop = loop;
-    model.setTrack(track, loop);
 
-    if (!isSameTrack) {
-      audio.src = track.src;
-      audio.load();
+    if (isSameTrack) {
+      model.setTrack(track, loop);
+      if (autoplay) {
+        if (
+          pendingAutoplayTrackId === track.id ||
+          (!audio.paused && !isSwitchingTrack)
+        ) {
+          return;
+        }
+        const myTransition = ++transitionId;
+        cancelActiveFade();
+        pendingAutoplayTrackId = track.id;
+        model.setPlaying(true);
+
+        fadeGain = 0;
+        applyEffectiveVolume();
+        const started = await tryPlay();
+        if (transitionId !== myTransition) return;
+
+        pendingAutoplayTrackId = null;
+        if (started) {
+          await fadeTo(1, fadeDurationMs, myTransition);
+        } else {
+          fadeGain = 1;
+          applyEffectiveVolume();
+          model.setPlaying(false);
+        }
+      } else {
+        pause();
+      }
+      return;
     }
 
+    const myTransition = ++transitionId;
+    cancelActiveFade();
+
+    const shouldFadeOut = !audio.paused && current !== null && fadeGain > 0;
+
+    model.setTrack(track, loop);
     if (autoplay) {
-      if (!isSameTrack || audio.paused) {
-        await tryPlay();
+      model.setPlaying(true);
+      pendingAutoplayTrackId = track.id;
+    }
+
+    isSwitchingTrack = true;
+
+    try {
+      if (shouldFadeOut) {
+        const fadeOutMs = fadeDurationMs * fadeGain;
+        const completed = await fadeTo(0, fadeOutMs, myTransition);
+        if (!completed || transitionId !== myTransition) return;
       }
-    } else if (!audio.paused) {
+
+      if (transitionId !== myTransition) return;
+
       audio.pause();
-      model.setPlaying(false);
+      audio.src = track.src;
+      audio.loop = loop;
+      audio.load();
+
+      if (!autoplay) {
+        fadeGain = 1;
+        applyEffectiveVolume();
+        isSwitchingTrack = false;
+        model.setPlaying(false);
+        return;
+      }
+
+      fadeGain = 0;
+      applyEffectiveVolume();
+
+      const started = await tryPlay();
+      if (transitionId !== myTransition) return;
+
+      isSwitchingTrack = false;
+      pendingAutoplayTrackId = null;
+
+      if (started) {
+        await fadeTo(1, fadeDurationMs, myTransition);
+      } else {
+        fadeGain = 1;
+        applyEffectiveVolume();
+        model.setPlaying(false);
+      }
+    } finally {
+      if (transitionId === myTransition) {
+        isSwitchingTrack = false;
+        pendingAutoplayTrackId = null;
+      }
     }
   }
 
@@ -338,41 +459,38 @@ export function initMusicPlayerPanel(): MusicPlayerController {
     await playTrack(track, { autoplay: true, loop: true });
   }
 
-  function pause(): void {
-    audio.pause();
-    model.setPlaying(false);
-  }
-
   async function togglePlayPause(): Promise<void> {
     if (!model.state.currentTrack) {
       events.emit("playRequest", undefined);
       return;
     }
-    if (audio.paused) {
-      await tryPlay();
+
+    if (audio.paused && pendingAutoplayTrackId === null) {
+      transitionId += 1;
+      cancelActiveFade();
+      fadeGain = 1;
+      applyEffectiveVolume();
+      const started = await tryPlay();
+      model.setPlaying(started);
     } else {
       pause();
     }
   }
 
-  audio.addEventListener("loadedmetadata", () => {
-    model.setDuration(audio.duration);
-  });
-
-  audio.addEventListener("timeupdate", () => {
-    model.setCurrentTime(audio.currentTime);
-  });
-
   audio.addEventListener("play", () => {
-    model.setPlaying(true);
+    if (!isSwitchingTrack) {
+      model.setPlaying(true);
+    }
   });
 
   audio.addEventListener("pause", () => {
-    model.setPlaying(false);
+    if (!isSwitchingTrack) {
+      model.setPlaying(false);
+    }
   });
 
   audio.addEventListener("ended", () => {
-    if (!audio.loop) {
+    if (!audio.loop && !isSwitchingTrack) {
       model.setPlaying(false);
       events.emit("trackEnded", undefined);
     }
@@ -382,19 +500,12 @@ export function initMusicPlayerPanel(): MusicPlayerController {
     onPlayToggle: () => {
       void togglePlayPause();
     },
-    onPrev: () => {
-      events.emit("prevRequest", undefined);
-    },
-    onNext: () => {
-      events.emit("nextRequest", undefined);
-    },
-    onSeek: (timeSeconds) => {
-      audio.currentTime = timeSeconds;
-      model.setCurrentTime(timeSeconds);
+    onLoopChange: (loop) => {
+      setLoop(loop);
     },
     onVolumeChange: (volume) => {
-      audio.volume = volume;
       model.setVolume(volume);
+      applyEffectiveVolume();
     },
   });
 
@@ -409,13 +520,12 @@ export function initMusicPlayerPanel(): MusicPlayerController {
     togglePlayPause,
     pause,
     stop,
+    setLoop,
+    setCanPlay: (canPlay: boolean) => model.setCanPlay(canPlay),
     updateTrackMetadata: (track: AudioTrack) =>
       model.updateTrackMetadata(track),
-    setNavigationState: (nav: NavigationState) => model.setNavigation(nav),
     onPlaybackChange: (listener: PlaybackChangeListener) =>
       events.on("playbackChange", listener),
-    onPrev: (listener: () => void) => events.on("prevRequest", listener),
-    onNext: (listener: () => void) => events.on("nextRequest", listener),
     onTrackEnded: (listener: () => void) => events.on("trackEnded", listener),
     onPlayRequest: (listener: () => void) => events.on("playRequest", listener),
   };
