@@ -35,6 +35,8 @@ let tracks: Track[] = loadSavedTracks();
 let currentIndex = -1;
 let isSeeking = false;
 
+const archipelago = initArchipelagoPanel();
+
 function loadSavedTracks(): Track[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -147,6 +149,8 @@ function removeTrack(index: number): void {
 }
 
 function render(): void {
+  archipelago.setTrackCount(tracks.length);
+
   const current = getCurrentTrack();
   nowPlayingTitle.textContent = current ? current.title : "No track selected";
   playBtn.textContent = !audio.paused && current ? "Pause" : "Play";
@@ -349,4 +353,3 @@ clearBtn.addEventListener("click", () => {
 
 audio.volume = Number(volumeBar.value);
 render();
-initArchipelagoPanel();
