@@ -74,17 +74,20 @@ export function initArchipelagoPanel(): ArchipelagoController {
   const detailsPanel = document.querySelector<HTMLElement>(
     "#ap-connection-details",
   )!;
-  const detailServer = document.querySelector<HTMLElement>("#ap-detail-server")!;
+  const detailServer =
+    document.querySelector<HTMLElement>("#ap-detail-server")!;
   const detailSlot = document.querySelector<HTMLElement>("#ap-detail-slot")!;
   const detailGame = document.querySelector<HTMLElement>("#ap-detail-game")!;
   const detailTeamSlot = document.querySelector<HTMLElement>(
     "#ap-detail-team-slot",
   )!;
-  const detailChecks = document.querySelector<HTMLElement>("#ap-detail-checks")!;
+  const detailChecks =
+    document.querySelector<HTMLElement>("#ap-detail-checks")!;
   const detailItems = document.querySelector<HTMLElement>("#ap-detail-items")!;
   const detailSeed = document.querySelector<HTMLElement>("#ap-detail-seed")!;
   const detailVersion =
     document.querySelector<HTMLElement>("#ap-detail-version")!;
+  const detailMap = document.querySelector<HTMLElement>("#ap-detail-map")!;
   const disconnectBtn =
     document.querySelector<HTMLButtonElement>("#ap-disconnect-btn")!;
 
@@ -220,6 +223,16 @@ export function initArchipelagoPanel(): ArchipelagoController {
           connectedHostFallback = "";
           setStatus("disconnected");
           setError("Disconnected from the Archipelago server.");
+        }
+      });
+
+      client.socket.on("bounced", (packet) => {
+        if (packet.slots?.includes(client.players.self.slot)) {
+          const mapGroup = packet.data["mapGroup_0"];
+          const mapNumber = packet.data["mapNumber_0"];
+          if (mapGroup && mapNumber) {
+            detailMap.textContent = `${mapGroup}:${mapNumber}`;
+          }
         }
       });
 
