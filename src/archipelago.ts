@@ -198,10 +198,7 @@ export class ArchipelagoModel extends ObservableModel<ArchipelagoState> {
       this.#events.emit("connectionChange", { connected: true, state: next });
     }
 
-    if (
-      selectedTrackIndex !== null &&
-      selectedTrackIndex !== prevTrackIndex
-    ) {
+    if (selectedTrackIndex !== null && selectedTrackIndex !== prevTrackIndex) {
       this.#events.emit("trackChange", {
         trackIndex: selectedTrackIndex,
         previousTrackIndex: prevTrackIndex,
@@ -254,10 +251,7 @@ export class ArchipelagoModel extends ObservableModel<ArchipelagoState> {
     const selectedTrackIndex = computeSelectedTrackIndex(candidateState);
     const next = this.setState({ ...patch, selectedTrackIndex });
 
-    if (
-      selectedTrackIndex !== null &&
-      selectedTrackIndex !== prevTrackIndex
-    ) {
+    if (selectedTrackIndex !== null && selectedTrackIndex !== prevTrackIndex) {
       this.#events.emit("trackChange", {
         trackIndex: selectedTrackIndex,
         previousTrackIndex: prevTrackIndex,
@@ -578,15 +572,22 @@ export function initArchipelagoPanel(): ArchipelagoController {
       client.socket.on("bounced", (packet) => {
         if (activeClient !== client) return;
         if (packet.data && packet.slots?.includes(client.players.self.slot)) {
-          const mapGroup = packet.data["mapGroup_0"];
-          const mapNumber = packet.data["mapNumber_0"];
-          if (
-            mapGroup !== undefined &&
-            mapGroup !== null &&
-            mapNumber !== undefined &&
-            mapNumber !== null
-          ) {
-            model.updateMap(`${String(mapGroup)}:${String(mapNumber)}`);
+          const mapPattern = /^map.*$/i;
+          const mapKeys = new Map<string, string>();
+          for (const key of Object.keys(packet.data)) {
+            const match = key.match(mapPattern);
+            if (match) {
+              const value = packet.data[key]!.toString();
+              mapKeys.set(key, value);
+            }
+          }
+
+          if (mapKeys.size > 0) {
+            const map = [...mapKeys.keys()]
+              .sort()
+              .map((key) => `${key}=${mapKeys.get(key) ?? ""}`)
+              .join(":");
+            model.updateMap(map);
           }
         }
       });
