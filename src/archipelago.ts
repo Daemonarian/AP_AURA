@@ -1,4 +1,5 @@
 import { Client, LoginError, itemsHandlingFlags } from "archipelago.js";
+import { hash, formatHash } from "./hash";
 
 const AP_STORAGE_KEY = "aura_ap_connection_v1";
 
@@ -85,8 +86,9 @@ export function initArchipelagoPanel(): ArchipelagoController {
     document.querySelector<HTMLElement>("#ap-detail-checks")!;
   const detailItems = document.querySelector<HTMLElement>("#ap-detail-items")!;
   const detailSeed = document.querySelector<HTMLElement>("#ap-detail-seed")!;
-  const detailVersion =
-    document.querySelector<HTMLElement>("#ap-detail-version")!;
+  const detailAuraSeed = document.querySelector<HTMLElement>(
+    "#ap-detail-aura-seed",
+  )!;
   const detailMap = document.querySelector<HTMLElement>("#ap-detail-map")!;
   const disconnectBtn =
     document.querySelector<HTMLButtonElement>("#ap-disconnect-btn")!;
@@ -150,9 +152,9 @@ export function initArchipelagoPanel(): ArchipelagoController {
         ? `${checkedCount} / ${totalCount} (${Math.round((checkedCount / totalCount) * 100)}%)`
         : `${checkedCount}`;
 
-    const ver = client.room.serverVersion;
-    const versionText =
-      ver.major >= 0 ? `${ver.major}.${ver.minor}.${ver.build}` : "—";
+    const auraSeedSource = `AURA:${client.room.seedName}:${self.team}:${self.slot}:${self.name}:${self.game}`;
+    const auraSeed = hash(auraSeedSource);
+    const auraSeedDisplay = formatHash(auraSeed);
 
     detailServer.textContent = formatServerAddress(
       client.socket.url,
@@ -164,7 +166,7 @@ export function initArchipelagoPanel(): ArchipelagoController {
     detailChecks.textContent = checksText;
     detailItems.textContent = String(client.items.count);
     detailSeed.textContent = client.room.seedName || "—";
-    detailVersion.textContent = versionText;
+    detailAuraSeed.textContent = auraSeedDisplay;
   }
 
   function disconnect(): void {
@@ -227,7 +229,7 @@ export function initArchipelagoPanel(): ArchipelagoController {
       });
 
       client.socket.on("bounced", (packet) => {
-        if (packet.slots?.includes(client.players.self.slot)) {
+        if (packet.data && packet.slots?.includes(client.players.self.slot)) {
           const mapGroup = packet.data["mapGroup_0"];
           const mapNumber = packet.data["mapNumber_0"];
           if (mapGroup && mapNumber) {
