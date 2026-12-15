@@ -578,7 +578,7 @@ export function initArchipelagoPanel(): ArchipelagoController {
       client.socket.on("bounced", (packet) => {
         if (activeClient !== client) return;
         if (packet.data && packet.slots?.includes(client.players.self.slot)) {
-          const mapPattern = /^map.*$/i;
+          const mapPattern = /^(map|world).*$/i;
           const mapKeys = new Map<string, string>();
           for (const key of Object.keys(packet.data)) {
             const match = key.match(mapPattern);
