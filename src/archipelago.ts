@@ -598,6 +598,12 @@ export function initArchipelagoPanel(): ArchipelagoController {
         }
       });
 
+      const keys = ["CurrentWorld"];
+      await client.storage.notify(keys, (key, value) => {
+        const map = `${key}=${value}`;
+        model.updateMap(map);
+      });
+
       client.socket.on("disconnected", () => {
         if (activeClient === client) {
           activeClient = null;
