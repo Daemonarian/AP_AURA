@@ -10,6 +10,11 @@ No data is stored on any server, not even Archipelago!
 The random selections are not even stored on your computer!
 Even so, every time you connect to the same slot with the same playlist, the exact same audio tracks will be chosen for each map.
 
+## How to Use
+
+Give **AURA** a try now [here](https://daemonarian.github.io/AP_AURA/)!
+Alternatively, you can download the release zip file, extract the contents to folder anywhere on your computer, and open "index.html" in your favorite browser.
+
 ## Project Status
 
 This project is considered an early beta release.
