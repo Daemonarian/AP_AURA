@@ -52,3 +52,7 @@ Preview the production build locally:
 ```bash
 npm run preview
 ```
+
+## AI Disclosure
+
+AI tools were used for initial brainstorming and prototyping. All code has been reviewed by a human, and all bugfixes and assets were created manually. See [AI-DISCLOSURE.md](./AI-DISCLOSURE.md) for details.
