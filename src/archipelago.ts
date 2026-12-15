@@ -598,7 +598,10 @@ export function initArchipelagoPanel(): ArchipelagoController {
         }
       });
 
-      const keys = ["CurrentWorld"];
+      const keys = [
+        "CurrentWorld",
+        `grinch_region_${client.players.self.team}_${client.players.self.slot}`,
+      ];
       await client.storage.notify(keys, (key, value) => {
         const map = `${key}=${value}`;
         model.updateMap(map);
